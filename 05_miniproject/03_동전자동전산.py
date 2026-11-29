@@ -66,6 +66,34 @@ def load_image(file_path):
 
     return True
 
+def update_menu():
+    # 현재 이미지 판정
+    if image_original is None:
+        menu_inspect.entryconfig("현재 이미지 판정", state="disabled")
+    else:
+        menu_inspect.entryconfig("현재 이미지 판정", state="normal")
+
+    # 결과 저장
+    if image_result is None:
+        menu_file.entryconfig("결과 저장", state="disabled")
+    else:
+        menu_file.entryconfig("결과 저장", state="normal")
+
+    # 전체 이미지 일괄 정산
+    if folder_path is None:
+        menu_inspect.entryconfig("전체 이미지 일괄 정산", state="disabled")
+    else:
+        menu_inspect.entryconfig("전체 이미지 일괄 정산", state="normal")
+
+    # 정산 통계 조회 및 보고서 저장
+    csv_path = Path("./coins.csv")
+    if csv_path.exists():
+        menu_analyze.entryconfig("정산 통계 조회", state="normal")
+        menu_analyze.entryconfig("보고서 저장", state="normal")
+    else:
+        menu_analyze.entryconfig("정산 통계 조회", state="disabled")
+        menu_analyze.entryconfig("보고서 저장", state="disabled")
+
 # ------------------------------------------------
 # 콜백 함수
 # ------------------------------------------------
@@ -90,6 +118,7 @@ def open_image(event=None):
         folder_path = None
         file_list = []
         file_index = 0
+        update_menu()
 
 def open_folder(event=None):
     global folder_path, file_list, file_index
@@ -117,6 +146,7 @@ def open_folder(event=None):
         folder_path = new_folder_path
         file_list = new_file_list
         file_index = 0
+        update_menu()
 
 def next_image(event=None):
     global file_index
@@ -133,6 +163,7 @@ def next_image(event=None):
 
     if success == True:
         file_index += 1
+        update_menu()
 
 def previous_image(event=None):
     global file_index
@@ -149,6 +180,7 @@ def previous_image(event=None):
 
     if success == True:
         file_index -= 1
+        update_menu()
 
 def save_result(event=None):
     if image_result is None:
@@ -206,6 +238,7 @@ def save_result(event=None):
 
     df = pd.concat([df, new_df], ignore_index=True)
     df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+    update_menu()
     messagebox.showinfo("저장 완료", "결과 이미지 및 동전 정보가 저장되었습니다.")
 
 def close_window(event=None):
@@ -219,8 +252,8 @@ def inspect_image(event=None):
         return
 
     image_result, coin_list = cc.analyze_image(image_original)
-
     show_image(image_result)
+    update_menu()
 
 def inspect_all_images(event=None):
     if folder_path is None:
@@ -304,6 +337,7 @@ def inspect_all_images(event=None):
 
     # CSV 파일 저장
     df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+    update_menu()
 
     messagebox.showinfo(
         title="일괄 정산 완료",
@@ -313,10 +347,131 @@ def inspect_all_images(event=None):
     )
 
 def show_statistics(event=None):
-    pass
+    csv_path = Path("./coins.csv")
+    if csv_path.exists() == False:
+        messagebox.showwarning("경고", "파일이 존재하지 않습니다.")
+        return
+
+    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+
+    if len(df) == 0:
+        messagebox.showwarning("경고", "정산 데이터가 없습니다.")
+        return
+
+    statistics = cc.analyze_statistics(df)
+
+    # 통계 조회용 창 생성
+    statistics_window = tk.Toplevel(window)
+    statistics_window.title("정산 통계 조회")
+    statistics_window.geometry("600x700")
+
+    text_statistics = tk.Text(statistics_window, font=font_main)
+
+    scrollbar = tk.Scrollbar(statistics_window, command=text_statistics.yview, width=25)
+    scrollbar.pack(side="right", fill="y")
+
+    text_statistics.pack(side="left", fill="both", expand=True)
+    text_statistics.config(yscrollcommand=scrollbar.set)
+
+    text_statistics.insert("end",
+                           "<전체 정산 현황>\n"
+                           f"전체 동전 개수 : {statistics["total_count"]}개\n"
+                           f"전체 정산 금액 : {statistics["total_price"]:,}원\n")
+
+    text_statistics.insert("end", "\n<동전 종류별 현황>\n")
+    for price in [10, 50, 100, 500]:
+        count = statistics["coin_counts"].get(price,0)
+        total = statistics["coin_prices"].get(price,0)
+        text_statistics.insert("end", f"{price}원 : {count}개 / {total:,}원\n")
+
+    text_statistics.insert("end", "\n<날짜별 현황>\n")
+    for date in statistics["date_counts"].index:
+        count = statistics["date_counts"].get(date,0)
+        total = statistics["date_prices"].get(date,0)
+        text_statistics.insert("end", f"{date} : {count}개 / {total:,}원\n")
+
+    text_statistics.insert("end", "\n<정산기별 현황>\n")
+    for machine in ["A", "B", "C"]:
+        count = statistics["machine_counts"].get(machine,0)
+        total = statistics["machine_prices"].get(machine,0)
+        text_statistics.insert("end", f"{machine} 정산기 : {count}개 / {total:,}원\n")
+
+    text_statistics.insert("end", "\n<날짜 및 정산기별 현황>\n")
+    for date, machine in statistics["date_machine_counts"].index:
+        count = statistics["date_machine_counts"].get((date, machine), 0)
+        total = statistics["date_machine_prices"].get((date, machine), 0)
+        text_statistics.insert("end", f"{date} / {machine} 정산기 : {count}개 / {total:,}원\n")
+
+    text_statistics.insert("end", "\n<동전 종류별 특징>\n")
+    for price in [10, 50, 100, 500]:
+        area_mean = statistics["coin_area_mean"].get(price,0)
+        area_std = statistics["coin_area_std"].get(price,0)
+        text_statistics.insert("end",
+                               f"{price}원 : 평균 면적 {area_mean:,.2f} / 면적 표준편차 {area_std:,.2f}\n")
+
+    text_statistics.insert("end", "\n<정산기별 금액 비율>\n")
+    for machine in ["A", "B", "C"]:
+        ratio = statistics["machine_ratio"].get(machine,0)
+        text_statistics.insert("end",
+                               f"{machine} 정산기 : {ratio:.2f}%\n")
+
+    text_statistics.insert("end", "\n<최대 정산 통계>\n")
+    # 최고 정산 날짜
+    for date in statistics["max_date"].index:
+        total = statistics["max_date"].get(date, 0)
+        text_statistics.insert("end",
+                               f"최고 정산 날짜 : {date} / {total:,}원\n")
+    # 최고 정산기
+    for machine in statistics["max_machine"].index:
+        total = statistics["max_machine"].get(machine, 0)
+        text_statistics.insert("end",
+                               f"최고 정산기 : {machine} 정산기 / {total:,}원\n")
+    # 최다 검출 동전
+    for price in statistics["max_coin"].index:
+        count = statistics["max_coin"].get(price, 0)
+        text_statistics.insert("end",
+                               f"최다 검출 동전 : {price}원 / {count}개\n")
+
+    text_statistics.insert("end", "\n<이미지별 정산 금액>\n")
+    for filename in statistics["image_prices"].index:
+        total = statistics["image_prices"].get(filename, 0)
+        text_statistics.insert("end", f"{filename} : {total:,}원\n")
+
+    text_statistics.insert("end", "\n<고액 동전 현황>\n")
+    coins_100up = statistics["coins_100up"]
+    text_statistics.insert("end",
+                           f"100원 이상 동전 개수 : {len(coins_100up)}개\n"
+                           f"100원 이상 동전 합계 : {coins_100up['price'].sum():,}원\n")
+
+    text_statistics.config(state="disabled")
 
 def save_report(event=None):
-    pass
+    csv_path = Path("./coins.csv")
+    if csv_path.exists() == False:
+        messagebox.showwarning("경고", "파일이 존재하지 않습니다.")
+        return
+
+    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+
+    if len(df) == 0:
+        messagebox.showwarning("경고", "정산 데이터가 없습니다.")
+        return
+
+    statistics = cc.analyze_statistics(df)
+
+    # 보고서 저장 위치 선택
+    excel_path = filedialog.asksaveasfilename(
+        parent=window,
+        title="엑셀 보고서 저장",
+        filetypes=[("엑셀 파일", "*.xlsx")]
+    )
+
+    if excel_path == "":
+        return
+
+    # 엑셀 보고서 저장
+    cc.save_report(statistics, excel_path)
+    messagebox.showinfo("저장 완료", "엑셀 보고서가 저장되었습니다.")
 
 
 # ------------------------------------------------
@@ -391,4 +546,5 @@ window.bind("<F7>", show_statistics)
 window.bind("<F8>", save_report)
 
 
+update_menu()
 window.mainloop()
