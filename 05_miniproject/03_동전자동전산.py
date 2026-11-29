@@ -62,8 +62,6 @@ def load_image(file_path):
 
     show_image(image_original)
 
-    window.title(f"무인 동전 정산 시스템 - {image_file_path.name}")
-
     return True
 
 def update_menu():
@@ -94,6 +92,33 @@ def update_menu():
         menu_analyze.entryconfig("정산 통계 조회", state="disabled")
         menu_analyze.entryconfig("보고서 저장", state="disabled")
 
+def update_title():
+    if folder_path is None:
+        window.title(f"무인 동전 정산 시스템 - {image_file_path.name}")
+    else:
+        window.title(f"무인 동전 정산 시스템 - [{file_index + 1}/{len(file_list)}] {image_file_path.name}")
+
+def check_filename(file_path):
+    parts = file_path.stem.split("_")
+
+    if len(parts) != 3:
+        return False
+
+    date = parts[0]
+    machine = parts[1]
+    number = parts[2]
+
+    if len(date) != 8 or date.isdigit() == False:
+        return False
+
+    if machine not in ["A", "B", "C"]:
+        return False
+
+    if len(number) != 3 or number.isdigit() == False:
+        return False
+
+    return True
+
 # ------------------------------------------------
 # 콜백 함수
 # ------------------------------------------------
@@ -118,6 +143,7 @@ def open_image(event=None):
         folder_path = None
         file_list = []
         file_index = 0
+        update_title()
         update_menu()
 
 def open_folder(event=None):
@@ -146,6 +172,7 @@ def open_folder(event=None):
         folder_path = new_folder_path
         file_list = new_file_list
         file_index = 0
+        update_title()
         update_menu()
 
 def next_image(event=None):
@@ -163,6 +190,7 @@ def next_image(event=None):
 
     if success == True:
         file_index += 1
+        update_title()
         update_menu()
 
 def previous_image(event=None):
@@ -180,6 +208,7 @@ def previous_image(event=None):
 
     if success == True:
         file_index -= 1
+        update_title()
         update_menu()
 
 def save_result(event=None):
@@ -188,22 +217,26 @@ def save_result(event=None):
         return
 
     # 파일명 형식 확인
-    parts = image_file_path.stem.split("_")
-
-    if len(parts) != 3:
+    if check_filename(image_file_path) == False:
         messagebox.showwarning("경고", "파일명 형식이 올바르지 않습니다.")
         return
+
+    parts = image_file_path.stem.split("_")
 
     # 날짜 및 정산기 추출
     date = parts[0]
     machine = parts[1]
 
     # 결과 저장
-    result_folder = Path("./results")
-    result_folder.mkdir(exist_ok=True)
+    try:
+        result_folder = Path("./results")
+        result_folder.mkdir(exist_ok=True)
 
-    save_path = result_folder / image_file_path.name
-    success = cv2.imwrite(str(save_path), image_result)
+        save_path = result_folder / image_file_path.name
+        success = cv2.imwrite(str(save_path), image_result)
+    except Exception as e:
+        messagebox.showerror("오류", f"결과 이미지 저장 실패\n{e}")
+        return
 
     if success == False:
         messagebox.showerror("오류", "결과 이미지를 저장할 수 없습니다.")
@@ -217,7 +250,11 @@ def save_result(event=None):
     csv_path = Path("./coins.csv")
 
     if csv_path.exists():
-        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+        try:
+            df = pd.read_csv(csv_path, encoding="utf-8-sig")
+        except Exception as e:
+            messagebox.showerror("오류", f"CSV 파일 읽기 실패\n{e}")
+            return
     else:
         df = pd.DataFrame(columns=[
             "filename", "date", "machine", "coin_id",
@@ -237,7 +274,13 @@ def save_result(event=None):
                ])
 
     df = pd.concat([df, new_df], ignore_index=True)
-    df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+
+    try:
+        df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+    except Exception as e:
+        messagebox.showerror("오류", f"CSV 파일 저장 실패\n{e}")
+        return
+
     update_menu()
     messagebox.showinfo("저장 완료", "결과 이미지 및 동전 정보가 저장되었습니다.")
 
@@ -251,8 +294,13 @@ def inspect_image(event=None):
         messagebox.showwarning("경고", "먼저 이미지를 열어주세요.")
         return
 
-    image_result, coin_list = cc.analyze_image(image_original)
-    show_image(image_result)
+    try:
+        image_result, coin_list = cc.analyze_image(image_original)
+        show_image(image_result)
+    except Exception as e:
+        messagebox.showerror("오류", f"이미지 판정 실패\n{e}")
+        return
+
     update_menu()
 
 def inspect_all_images(event=None):
@@ -260,8 +308,13 @@ def inspect_all_images(event=None):
         messagebox.showwarning("경고", "먼저 이미지 폴더를 열어주세요.")
         return
 
-    result_folder = Path("./results")
-    result_folder.mkdir(exist_ok=True)
+    try:
+        result_folder = Path("./results")
+        result_folder.mkdir(exist_ok=True)
+    except Exception as e:
+        messagebox.showerror("오류", f"결과 폴더 생성 실패\n{e}")
+        return
+
     all_coins = []
     success_files = []
     success_count = 0
@@ -275,19 +328,24 @@ def inspect_all_images(event=None):
             continue
 
         # 파일명 형식 확인
-        parts = file.stem.split("_")
-
-        if len(parts) != 3:
+        if check_filename(file) == False:
             fail_count += 1
             continue
+
+        parts = file.stem.split("_")
 
         date = parts[0]
         machine = parts[1]
 
-        result, coins = cc.analyze_image(image)
+        try:
+            result, coins = cc.analyze_image(image)
 
-        save_path = result_folder / file.name
-        success = cv2.imwrite(str(save_path), result)
+            save_path = result_folder / file.name
+            success = cv2.imwrite(str(save_path), result)
+        except Exception as e:
+            print(f"{file.name} 정산 실패 : {e}")
+            fail_count += 1
+            continue
 
         if success == False:
             fail_count += 1
@@ -310,7 +368,11 @@ def inspect_all_images(event=None):
     csv_path = Path("./coins.csv")
 
     if csv_path.exists():
-        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+        try:
+            df = pd.read_csv(csv_path, encoding="utf-8-sig")
+        except Exception as e:
+            messagebox.showerror("오류", f"CSV 파일 읽기 실패\n{e}")
+            return
     else:
         df = pd.DataFrame(columns=[
             "filename", "date", "machine", "coin_id",
@@ -336,7 +398,11 @@ def inspect_all_images(event=None):
     df = pd.concat([df, new_df], ignore_index=True)
 
     # CSV 파일 저장
-    df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+    try:
+        df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+    except Exception as e:
+        messagebox.showerror("오류", f"CSV 파일 저장 실패\n{e}")
+        return
     update_menu()
 
     messagebox.showinfo(
@@ -352,7 +418,11 @@ def show_statistics(event=None):
         messagebox.showwarning("경고", "파일이 존재하지 않습니다.")
         return
 
-    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    try:
+        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    except Exception as e:
+        messagebox.showerror("오류", f"CSV 파일 읽기 실패\n{e}")
+        return
 
     if len(df) == 0:
         messagebox.showwarning("경고", "정산 데이터가 없습니다.")
@@ -451,7 +521,11 @@ def save_report(event=None):
         messagebox.showwarning("경고", "파일이 존재하지 않습니다.")
         return
 
-    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    try:
+        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    except Exception as e:
+        messagebox.showerror("오류", f"CSV 파일 읽기 실패\n{e}")
+        return
 
     if len(df) == 0:
         messagebox.showwarning("경고", "정산 데이터가 없습니다.")
@@ -470,14 +544,16 @@ def save_report(event=None):
         return
 
     # 엑셀 보고서 저장
-    cc.save_report(statistics, excel_path)
-    messagebox.showinfo("저장 완료", "엑셀 보고서가 저장되었습니다.")
+    try:
+        cc.save_report(statistics, excel_path)
+        messagebox.showinfo("저장 완료", "엑셀 보고서가 저장되었습니다.")
+    except Exception as e:
+        messagebox.showerror("오류", f"엑셀 보고서 저장 실패\n{e}")
 
 
 # ------------------------------------------------
 # 폰트 설정
 # ------------------------------------------------
-font_title = ("Malgun Gothic", 16, "bold")
 font_main = ("Malgun Gothic", 12)
 font_menu = ("Malgun Gothic", 10)
 

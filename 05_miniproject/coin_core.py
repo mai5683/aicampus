@@ -1,6 +1,6 @@
+
 import cv2
 import numpy as np
-from pathlib import Path
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
 
@@ -73,7 +73,7 @@ def analyze_image(image):
         brightness = np.mean(coin_pixels)
         brightness_std = np.std(coin_pixels)
 
-        # 동전 금액 및 사각형 색상 판별
+        # 면적에 따른 동전 금액 및 색상 결정
         if area < 9500:
             price = 10
             color = (0, 0, 255)
@@ -125,7 +125,7 @@ def analyze_image(image):
     # 한글 글꼴 설정
     font_korean = ImageFont.truetype("malgunbd.ttf", 20)
 
-    # 이미지에 한글 표시
+    # 전체 동전 개수 및 합산 금액 표시
     draw = ImageDraw.Draw(image_pillow)
     draw.text((10, 10), f"동전 개수 : {coin_count}개",
               font=font_korean, fill=(0, 0, 0))
@@ -142,7 +142,7 @@ def analyze_image(image):
 # 이미지 파일 목록 조회 함수
 # ------------------------------------------------
 def load_files(folder):
-    # 이미지 파일 리스트 초기화
+    # 이미지 파일 목록 초기화
     file_list = []
 
     # JPG 파일 선별
@@ -168,13 +168,14 @@ def analyze_all_images(file_list, result_folder):
 
     # 이미지 일괄 분석
     for file in file_list:
-        image = cv2.imread(str(file))
+        file_path = str(file)
+        image = cv2.imread(file_path)
 
         if image is None:
             print("이미지를 읽을 수 없습니다.")
             continue
 
-        # 이미지 분석 함수 호출
+        # 개별 이미지 분석
         result, coin_list = analyze_image(image)
 
         # 검출된 동전 개수 계산
