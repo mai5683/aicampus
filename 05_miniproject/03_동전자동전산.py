@@ -45,13 +45,32 @@ def show_image(image):
     # Canvas 중앙에 이미지 표시
     canvas.create_image(w // 2, h // 2, image=image_tk)
 
+def load_image(file_path):
+    global image_file_path, image_original
+    global image_result, coin_list
+
+    image = cv2.imread(str(file_path))
+
+    if image is None:
+        messagebox.showerror("오류", "이미지를 읽을 수 없습니다.")
+        return False
+
+    image_file_path = Path(file_path)
+    image_original = image
+    image_result = None
+    coin_list = []
+
+    show_image(image_original)
+
+    window.title(f"무인 동전 정산 시스템 - {image_file_path.name}")
+
+    return True
 
 # ------------------------------------------------
 # 콜백 함수
 # ------------------------------------------------
 def open_image(event=None):
-    global image_file_path, image_original
-    global image_result, coin_list
+    global folder_path, file_list, file_index
 
     file_path = filedialog.askopenfilename(
         parent=window,
@@ -65,51 +84,71 @@ def open_image(event=None):
     if file_path == "":
         return
 
-    image = cv2.imread(file_path)
+    success = load_image(file_path)
 
-    if image is None:
-        messagebox.showerror("오류", "이미지를 읽을 수 없습니다.")
-        return
-
-    image_file_path = Path(file_path)
-    image_original = image
-    image_result = None
-    coin_list = []
-
-    show_image(image_original)
+    if success == True:
+        folder_path = None
+        file_list = []
+        file_index = 0
 
 def open_folder(event=None):
     global folder_path, file_list, file_index
-    global image_file_path, image_original, image_result, coin_list
 
     path = filedialog.askdirectory(parent=window, title="폴더 선택")
 
     if path == "":
         return
 
-    folder_path = Path(path)
-    file_list = cc.load_files(folder_path)
+    # 새로운 폴더 정보를 임시 변수에 저장
+    new_folder_path = Path(path)
+    new_file_list = cc.load_files(new_folder_path)
 
-    if len(file_list) == 0:
+    # 새로운 폴더에 이미지가 있는지 확인
+    if len(new_file_list) == 0:
         messagebox.showwarning("경고", "폴더에 이미지가 없습니다.")
         return
 
-    file_index = 0
-    file_path = file_list[file_index]  # 이미지 경로 가져오기
-    file_path = str(file_path)  # 문자열로 변환하기
-    image = cv2.imread(file_path)  # 이미지 불러오기
+    # 첫 번째 이미지 불러오기
+    file_path = new_file_list[0]
+    success = load_image(file_path)
 
-    if image is None:
-        messagebox.showerror("오류", "이미지를 읽을 수 없습니다.")
+    # 이미지 불러오기에 성공하면 폴더 정보 변경
+    if success == True:
+        folder_path = new_folder_path
+        file_list = new_file_list
+        file_index = 0
+
+def next_image(event=None):
+    global file_index
+
+    if len(file_list) == 0:
         return
 
-    image_file_path = Path(file_path)
-    image_original = image
-    image_result = None
-    coin_list = []
+    # 다음 이미지 이동 제한
+    if file_index >= len(file_list) - 1:
+        return
 
-    show_image(image_original)
+    file_path = file_list[file_index + 1]
+    success = load_image(file_path)
 
+    if success == True:
+        file_index += 1
+
+def previous_image(event=None):
+    global file_index
+
+    if len(file_list) == 0:
+        return
+
+    # 이전 이미지 이동 제한
+    if file_index <= 0:
+        return
+
+    file_path = file_list[file_index - 1]
+    success = load_image(file_path)
+
+    if success == True:
+        file_index -= 1
 
 def save_result(event=None):
     pass
@@ -190,6 +229,8 @@ menu_analyze.add_command(label="보고서 저장", command=save_report, accelera
 # ------------------------------------------------
 window.bind("<Control-o>", open_image)
 window.bind("<Control-Shift-O>", open_folder)
+window.bind("<Right>", next_image)
+window.bind("<Left>", previous_image)
 window.bind("<Control-s>", save_result)
 window.bind("<Control-q>", close_window)
 
