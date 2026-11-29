@@ -206,13 +206,7 @@ def save_result(event=None):
 
     df = pd.concat([df, new_df], ignore_index=True)
     df.to_csv(csv_path, encoding="utf-8-sig", index=False)
-
-    # 테스트용 코드 (임시)
-    print(f"전체 동전 개수 : {len(df)}개")
-    print(f"전체 정산 금액 : {df['price'].sum():,}원")
-
     messagebox.showinfo("저장 완료", "결과 이미지 및 동전 정보가 저장되었습니다.")
-
 
 def close_window(event=None):
     window.destroy()
@@ -229,7 +223,94 @@ def inspect_image(event=None):
     show_image(image_result)
 
 def inspect_all_images(event=None):
-    pass
+    if folder_path is None:
+        messagebox.showwarning("경고", "먼저 이미지 폴더를 열어주세요.")
+        return
+
+    result_folder = Path("./results")
+    result_folder.mkdir(exist_ok=True)
+    all_coins = []
+    success_files = []
+    success_count = 0
+    fail_count = 0
+
+    for file in file_list:
+        file_path = str(file)
+        image = cv2.imread(file_path)
+        if image is None:
+            fail_count += 1
+            continue
+
+        # 파일명 형식 확인
+        parts = file.stem.split("_")
+
+        if len(parts) != 3:
+            fail_count += 1
+            continue
+
+        date = parts[0]
+        machine = parts[1]
+
+        result, coins = cc.analyze_image(image)
+
+        save_path = result_folder / file.name
+        success = cv2.imwrite(str(save_path), result)
+
+        if success == False:
+            fail_count += 1
+            continue
+
+        # 동전 정보 수집
+        for coin in coins:
+            coin["filename"] = file.name
+            coin["date"] = date
+            coin["machine"] = machine
+            all_coins.append(coin)
+
+        success_files.append(file.name)
+        success_count += 1
+
+    if success_count == 0:
+        messagebox.showwarning("경고", "모든 이미지의 정산에 실패했습니다.")
+        return
+
+    csv_path = Path("./coins.csv")
+
+    if csv_path.exists():
+        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    else:
+        df = pd.DataFrame(columns=[
+            "filename", "date", "machine", "coin_id",
+            "center_x", "center_y", "width", "height",
+            "area", "perimeter", "brightness",
+            "brightness_std", "price"
+        ])
+
+    # 기존 중복 데이터 제거
+    for filename in success_files:
+        condition = df["filename"] != filename
+        df = df[condition]
+
+    # 새로운 동전 정보 데이터프레임 생성
+    new_df = pd.DataFrame(all_coins, columns=[
+            "filename", "date", "machine", "coin_id",
+            "center_x", "center_y", "width", "height",
+            "area", "perimeter", "brightness",
+            "brightness_std", "price"
+    ])
+
+    # 기존 데이터와 새로운 데이터 합치기
+    df = pd.concat([df, new_df], ignore_index=True)
+
+    # CSV 파일 저장
+    df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+
+    messagebox.showinfo(
+        title="일괄 정산 완료",
+        message=f"전체 이미지 : {len(file_list)}장\n"
+                f"정산 성공 : {success_count}장\n"
+                f"정산 실패 : {fail_count}장"
+    )
 
 def show_statistics(event=None):
     pass
