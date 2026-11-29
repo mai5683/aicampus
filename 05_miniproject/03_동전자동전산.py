@@ -157,7 +157,15 @@ def close_window(event=None):
     window.destroy()
 
 def inspect_image(event=None):
-    pass
+    global image_result, coin_list
+
+    if image_original is None:
+        messagebox.showwarning("경고", "먼저 이미지를 열어주세요.")
+        return
+
+    image_result, coin_list = cc.analyze_image(image_original)
+
+    show_image(image_result)
 
 def inspect_all_images(event=None):
     pass

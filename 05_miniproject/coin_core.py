@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 from pathlib import Path
 import pandas as pd
+from PIL import Image, ImageDraw, ImageFont
 
 
 # ------------------------------------------------
@@ -96,7 +97,7 @@ def analyze_image(image):
             text, font, font_scale, thickness
         )
         tx = x + (w // 2) - (tw // 2)
-        ty = y - 10
+        ty = y - 8
         cv2.putText(result, text, (tx, ty),
                     font, font_scale, (0, 0, 0), thickness)
 
@@ -118,10 +119,21 @@ def analyze_image(image):
         coin_list.append(coin_info)
 
     # 전체 동전 개수 및 금액 표시
-    cv2.putText(result, f"{coin_count}", (10, 30),
-                font, font_scale, (0, 0, 0), thickness)
-    cv2.putText(result, f"{total_price:,} KRW", (10, 50),
-                font, font_scale, (0, 0, 0), thickness)
+    image_rgb = cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
+    image_pillow = Image.fromarray(image_rgb)
+
+    # 한글 글꼴 설정
+    font_korean = ImageFont.truetype("malgunbd.ttf", 20)
+
+    # 이미지에 한글 표시
+    draw = ImageDraw.Draw(image_pillow)
+    draw.text((10, 10), f"동전 개수 : {coin_count}개",
+              font=font_korean, fill=(0, 0, 0))
+    draw.text((10, 38), f"합산 금액 : {total_price:,}원",
+              font=font_korean, fill=(0, 0, 0))
+
+    # Pillow 이미지를 OpenCV 이미지로 변환
+    result = cv2.cvtColor(np.array(image_pillow), cv2.COLOR_RGB2BGR)
 
     return result, coin_list
 
