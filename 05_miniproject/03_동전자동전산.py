@@ -151,7 +151,68 @@ def previous_image(event=None):
         file_index -= 1
 
 def save_result(event=None):
-    pass
+    if image_result is None:
+        messagebox.showwarning("경고", "먼저 이미지 판정을 진행해주세요.")
+        return
+
+    # 파일명 형식 확인
+    parts = image_file_path.stem.split("_")
+
+    if len(parts) != 3:
+        messagebox.showwarning("경고", "파일명 형식이 올바르지 않습니다.")
+        return
+
+    # 날짜 및 정산기 추출
+    date = parts[0]
+    machine = parts[1]
+
+    # 결과 저장
+    result_folder = Path("./results")
+    result_folder.mkdir(exist_ok=True)
+
+    save_path = result_folder / image_file_path.name
+    success = cv2.imwrite(str(save_path), image_result)
+
+    if success == False:
+        messagebox.showerror("오류", "결과 이미지를 저장할 수 없습니다.")
+        return
+
+    for coin in coin_list:
+        coin["filename"] = image_file_path.name
+        coin["date"] = date
+        coin["machine"] = machine
+
+    csv_path = Path("./coins.csv")
+
+    if csv_path.exists():
+        df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    else:
+        df = pd.DataFrame(columns=[
+            "filename", "date", "machine", "coin_id",
+            "center_x", "center_y", "width", "height",
+            "area", "perimeter", "brightness",
+            "brightness_std", "price"
+        ])
+
+    condition = df["filename"] != image_file_path.name
+    df = df[condition]
+
+    new_df = pd.DataFrame(coin_list, columns=[
+                   "filename", "date", "machine", "coin_id",
+                   "center_x", "center_y", "width", "height",
+                   "area", "perimeter", "brightness",
+                   "brightness_std", "price"
+               ])
+
+    df = pd.concat([df, new_df], ignore_index=True)
+    df.to_csv(csv_path, encoding="utf-8-sig", index=False)
+
+    # 테스트용 코드 (임시)
+    print(f"전체 동전 개수 : {len(df)}개")
+    print(f"전체 정산 금액 : {df['price'].sum():,}원")
+
+    messagebox.showinfo("저장 완료", "결과 이미지 및 동전 정보가 저장되었습니다.")
+
 
 def close_window(event=None):
     window.destroy()
