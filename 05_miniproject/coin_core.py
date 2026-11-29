@@ -366,3 +366,5 @@ def save_report(statistics, excel_path):
         coins_100up.to_excel(writer, sheet_name="고액동전", index=False)
 
     print("엑셀 보고서 저장 완료")
+
+
