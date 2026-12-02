@@ -4,7 +4,6 @@
 싸이킷런(scikit-learn)에 기본으로 내장된 붓꽃(iris) 데이터 활용
 학습을 시키고 예측을 시킬 예정
 """
-
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier, export_text
@@ -19,13 +18,13 @@ iris = load_iris()
 X = iris.data
 y = iris.target
 
-print(f"전체 데이터 수 = {len(X)}")   # 품종별 50개씩 총 150개
+print(f"전체 데이터 수 = {len(X)}") # 품종별 50개씩 총 150개
 print(f"특징 이름 = {iris.feature_names}")
 print(f"분류 대상 = {iris.target_names}")
 
-# 주어진 데이터를 다 학습시키는 게 맞을까?
-# - 다 학습시키는 것보다 일정비율을 빼서 테스트시키는 것이 더 효과적
-# - 직접 하는 것이 아니라 사이킷런에서 제공되는 명령을 사용
+# 주어진 데이터를 다 학습시키는게 맞을까?
+# - 다 학습시키는 것보다 일정비율을 빼서 테스트시키는것이 더 효과적
+# - 직접 하는것이 아니라 사이킷런에서 제공되는 명령을 사용
 # - train_test_split()
 
 # 2. 학습용 80%, 테스트용 20%로 데이터를 분리
@@ -35,7 +34,7 @@ X_train, X_test, y_train, y_test = train_test_split(
     test_size=0.2,        # 테스트로 사용할 데이터 비율
     random_state=42,      # 재현성을 높이기 위한 안전장치
     stratify=y,           # y 데이터를 균일하게 분배 (쏠림 방지)
-    # shuffle=True,       # 데이터를 분리 전 섞을 건가? (기본값 True)
+    # shuffle=True,         # 데이터를 분리 전 섞을건가? (기본값 True)
 )
 
 # 정상적으로 잘렸는지 확인 (학습용 - 120개, 테스트용 - 30개이길 기대)
@@ -52,14 +51,14 @@ model = DecisionTreeClassifier(random_state=42, max_depth=3)
 model.fit(X_train, y_train)
 
 # 5. 정확도 측정 (학습용, 테스트용)
-# - 학습용 데이터 정확도는 모의고사 성적과 같다.
-# - 테스트용 데이터 정확도는 실전 수능 성적과 같다.
-# - 모의고사는 잘 봤는데 실전 수능을 못 보는 현상 = 과적합(overfitting)
+# - 학습용 데이터 정확도는 모의고사 성적과 같다
+# - 테스트용 데이터 정확도는 실전 수능 성적과 같다
+# - 모의고사는 잘봤는데 실전수능을 못보는 현상 = 과적합(overfitting)
 train_score = model.score(X_train, y_train)
 print(f"학습 정확도 = {train_score * 100:.2f}%")
 
 test_score = model.score(X_test, y_test)
-print(f"테스트 정확도 = {test_score * 100:.2f}%")   # 모델의 진짜 성능
+print(f"테스트 정확도 = {test_score * 100:.2f}%") # 모델의 진짜 성능
 
 # 6. 결과 예측
 predictions = model.predict(X_test)
@@ -67,8 +66,8 @@ predictions = model.predict(X_test)
 print("<예측 결과 비교>")
 for i in range(len(predictions)):
     # print(f"예측 = {predictions[i]}, 실제 = {y_test[i]}")
-    predict = iris.target_names[ predictions[i] ]   #예측숫자(0,1,2)에 대한 실제 이름
-    answer = iris.target_names[ y_test[i] ]         #정답(0,1,2)에 대한 실제 이름
+    predict = iris.target_names[ predictions[i] ] #예측숫자(0,1,2)에 대한 실제 이름
+    answer = iris.target_names[ y_test[i] ] #정답(0,1,2)에 대한 실제 이름
     # is_correct = "O" if predictions[i] == y_test[i] else "X"
     is_correct = "O" if predict == answer else "X"
     print(f"예측 = {predict:12}, 실제 = {answer:12} → {is_correct}")
@@ -78,16 +77,14 @@ print("<모델의 기준 정보 확인>")
 print(export_text(model, feature_names=iris.feature_names))
 
 print("클래스 순서")
-print(model.classes_)               # 모델이 학습한 정답의 종류 및 순서
+print(model.classes_) # 모델이 학습한 정답의 종류 및 순서
 print("클래스별 예측 확률 추정")
-print(model.predict_proba(X_test))  # 예측별 확률
+print(model.predict_proba(X_test)) # 예측별 확률
 print("학습한 특징 수")
-print(model.n_features_in_)         # 정답의 개수
+print(model.n_features_in_) # 정답의 개수
 print("실제 깊이")
-print(model.get_depth())            # 의사결정의 단계 수
+print(model.get_depth()) # 의사결정의 단계 수
 print("잎 개수")
-print(model.get_n_leaves())         # 의사결정 단계에 따른 경우의 수
-
-
+print(model.get_n_leaves()) # 의사결정 단계에 따른 경우의 수
 
 
