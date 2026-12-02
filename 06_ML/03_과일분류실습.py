@@ -55,6 +55,7 @@ accuracy = model.score(X, y)
 print(f"정확도 : {accuracy * 100:.2f}%")
 
 # 6. 추가 예측
+# - 데이터가 한 개 뿐이더라도 형식은 맞춰야 한다.
 extra_X = [
     [140, 7]
 ]
