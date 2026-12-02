@@ -66,7 +66,7 @@ print(f"무게 : 140g, 지름 : 7cm → {extra_fruit}")
 # 7. 모델의 추가 정보 확인
 print("클래스 순서")
 print("model.classes_")             # 모델이 학습한 정답의 종류 및 순서
-print("클래스별 확률 추정")
+print("클래스별 예측 확률 추정")
 print(model.predict_proba(new_X))   # 예측별 확률
 print("학습한 특징 수")
 print(model.n_features_in_)         # 정답의 개수
