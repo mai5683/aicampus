@@ -34,7 +34,7 @@ X_train, X_test, y_train, y_test = train_test_split(
     test_size=0.2,        # 테스트로 사용할 데이터 비율
     random_state=42,      # 재현성을 높이기 위한 안전장치
     stratify=y,           # y 데이터를 균일하게 분배 (쏠림 방지)
-    # shuffle=True,         # 데이터를 분리 전 섞을건가? (기본값 True)
+    # shuffle=True,       # 데이터를 분리 전 섞을건가? (기본값 True)
 )
 
 # 정상적으로 잘렸는지 확인 (학습용 - 120개, 테스트용 - 30개이길 기대)
@@ -43,8 +43,9 @@ print(f"테스트 데이터 수 = {len(X_test)}")
 
 # 3. 모델 생성
 # model = DecisionTreeClassifier(random_state=42)
-model = DecisionTreeClassifier(random_state=42, max_depth=3)
-# model = DecisionTreeClassifier(random_state=42, max_leaf_nodes=6)
+model = DecisionTreeClassifier(random_state=42, max_depth=3)         # max_depth : 해당 지하층까지만 뿌리를 뻗어라.
+# model = DecisionTreeClassifier(random_state=42, max_leaf_nodes=6)  # max_leaf_nodes : 해당 숫자만큼만 잎을 펼쳐라.
+#                                                                               → 보통 max_depth 를 더 많이 사용한다.
 
 # 4. 학습 데이터로 학습
 # - 테스트용이나 분리 전 데이터를 넣지 않도록 주의하세요!
@@ -66,8 +67,8 @@ predictions = model.predict(X_test)
 print("<예측 결과 비교>")
 for i in range(len(predictions)):
     # print(f"예측 = {predictions[i]}, 실제 = {y_test[i]}")
-    predict = iris.target_names[ predictions[i] ] #예측숫자(0,1,2)에 대한 실제 이름
-    answer = iris.target_names[ y_test[i] ] #정답(0,1,2)에 대한 실제 이름
+    predict = iris.target_names[ predictions[i] ]       #예측숫자(0,1,2)에 대한 실제 이름
+    answer = iris.target_names[ y_test[i] ]             #정답(0,1,2)에 대한 실제 이름
     # is_correct = "O" if predictions[i] == y_test[i] else "X"
     is_correct = "O" if predict == answer else "X"
     print(f"예측 = {predict:12}, 실제 = {answer:12} → {is_correct}")
@@ -77,14 +78,14 @@ print("<모델의 기준 정보 확인>")
 print(export_text(model, feature_names=iris.feature_names))
 
 print("클래스 순서")
-print(model.classes_) # 모델이 학습한 정답의 종류 및 순서
+print(model.classes_)                   # 모델이 학습한 정답의 종류 및 순서
 print("클래스별 예측 확률 추정")
-print(model.predict_proba(X_test)) # 예측별 확률
+print(model.predict_proba(X_test))      # 예측별 확률
 print("학습한 특징 수")
-print(model.n_features_in_) # 정답의 개수
+print(model.n_features_in_)             # 정답의 개수
 print("실제 깊이")
-print(model.get_depth()) # 의사결정의 단계 수
+print(model.get_depth())                # 의사결정의 단계 수
 print("잎 개수")
-print(model.get_n_leaves()) # 의사결정 단계에 따른 경우의 수
+print(model.get_n_leaves())             # 의사결정 단계에 따른 경우의 수
 
 
