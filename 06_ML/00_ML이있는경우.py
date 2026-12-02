@@ -9,11 +9,11 @@ ML을 위한 준비
 """
 from sklearn.tree import DecisionTreeClassifier, export_text
 
-# 이제 기준이 아니라 사례를 알려준다.
+# 이제 기준이 아니라 사례를 알려준다
 X = [
-    [150, 15],   # 150g, 15cm
-    [145, 15.1], # 145g, 15.1cm
-    [120, 11]    # 120g, 11cm
+    [150, 15],      #150g, 15cm
+    [145, 15.1],    #145g, 15.1cm
+    [120, 11],      #120, 11cm
 ]
 
 y = [1, 1, 0]
@@ -21,20 +21,20 @@ y = [1, 1, 0]
 # 학습을 위한 모델을 생성 (의사결정나무)
 model = DecisionTreeClassifier(random_state=42)
 
-# 학습 (X : 데이터, y : 정답)
+# 학습 (X : 데이터 , y : 정답)
 model.fit(X, y)
 
 # 예측
-result = model.predict(
-    [
-        [148, 14.9],  # 148g, 14.9cm
-        [118, 10.5]   # 118g, 10.5cm
-    ]
-)
+new_X = [
+    [148, 14.9], #148g, 14.9cm
+    [118, 10.5], #118g, 10.5cm
+]
+result = model.predict(new_X)
 
 print(result)
 
-# 그래서 얼마로 나눴는가?
+# 그래서 얼마로 나눈거니?
 print(export_text(model, feature_names=["weight", "size"]))
+
 
 
