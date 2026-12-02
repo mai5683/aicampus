@@ -53,7 +53,7 @@ model.fit(X_train, y_train)
 # 5. 정확도 측정 (학습용, 테스트용)
 # - 학습용 데이터 정확도는 모의고사 성적과 같다
 # - 테스트용 데이터 정확도는 실전 수능 성적과 같다
-# - 모의고사는 잘봤는데 실전수능을 못보는 현상 = 과적합(overfitting)
+# - 모의고사는 잘 봤는데 실전수능을 못 보는 현상 = 과적합(overfitting)
 train_score = model.score(X_train, y_train)
 print(f"학습 정확도 = {train_score * 100:.2f}%")
 
