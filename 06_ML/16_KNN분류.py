@@ -6,7 +6,7 @@ KNN 분류 (K-최근접 이웃 방식)
 
 <방식>
 새로운 데이터가 들어왔을 떄, 학습 데이터 중에서 가장 근접한 N개의 이웃을 찾아 다수결로 결정
-Depth가 중요한 나무게열과 달리, 이웃 수(K)를 중요하게 취급한다.
+Depth가 중요한 나무계열과 달리, 이웃 수(K)를 중요하게 취급한다.
 """
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import KNeighborsClassifier
