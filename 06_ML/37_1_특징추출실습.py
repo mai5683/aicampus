@@ -34,16 +34,16 @@ labels = ["circle", "rectangle", "triangle", "pentagon"]
 
 feature_list = []
 
-# 도형별 이미지 폴더 정보 - 리스트로 변환
+# 도형별 이미지 파일 탐색 - 리스트로 변환, 파일명 기준 정렬
 for label in labels:
     shape_dir = train_dir / label
-    image_paths = list(shape_dir.glob("*.png"))
+    image_paths = sorted(shape_dir.glob("*.png"))
 
     print(f"[정보] {label} : {len(image_paths)}장")
     # print(image_paths[0])    # 첫 번째 이미지 경로 확인
 
     for image_path in image_paths:
-        image = cv2.imread(str(image_path))    # openCV에 전달
+        image = cv2.imread(str(image_path))    # openCV로 이미지 읽기
 
         if image is None:
             print(f"[경고] 이미지 읽기 실패 : {image_path}")
@@ -92,6 +92,7 @@ print(f"[정보] 전체 열 개수 : {df.shape[1]}개")
 
 print("─" * 60)
 
+# 기본 특징 4개와 정답(label)을 CSV 파일로 저장
 csv_path = data_dir / "shape_features.csv"
 df.to_csv(csv_path, encoding="utf-8-sig", index=False)
 
@@ -106,6 +107,8 @@ print("─" * 60)
 # -------------------------------------------------------------------
 # EDA - 원형도 계산
 # -------------------------------------------------------------------
+# 원형도 = (4 × π × 면적) / 둘레²
+# 1에 가까울수록 원에 가까운 형태
 df["circularity"] = (4 * np.pi * df["area"] / (df["perimeter"] ** 2))
 print("<원형도 추가 데이터프레임>")
 print(df.head())
@@ -154,10 +157,11 @@ sns.set_theme(
 # -------------------------------------------------------------------
 # 상관계수 히트맵
 # -------------------------------------------------------------------
+plt.figure()
 sns.heatmap(
     data=corr,
     annot=True, fmt=".2f",
-    vmin = -1, vmax = 1, center = 0,
+    vmin=-1, vmax=1, center=0,
     cmap="RdBu",
     square=True,
     linewidths=0.5,
@@ -179,7 +183,6 @@ sns.boxplot(
     x="label",
     y="circularity",
     hue="label",
-    palette="pastel",
     legend=False
 )
 
@@ -200,7 +203,7 @@ plt.show()
 
 # 왜 그렇게 나오는가?
 # : 상관계수가 0.9164로, 서로 다른 특징 간의 상관계수 중
-#   제일 1에 가까우므로 강한 양의 상관관계르 보인다.
+#   제일 1에 가까우므로 강한 양의 상관관계를 보인다.
 #   이 데이터셋에서는 근사 꼭짓점 개수가 많을수록 원 형태에 가까워지며,
 #   원형도도 높아지는 경향이 있다.
 
@@ -208,6 +211,16 @@ plt.show()
 # 추가 질문 2
 # -------------------------------------------------------------------
 # 상관계수가 매우 높은 특징들이 함께 있을 때(다중공선성),
-# 선형 모델과 거리 기반 모델(KNN)에는 각각 어떤 영향이 있는가?
-# :
+
+# 선형 모델에 미치는 영향
+# : 예측값이 같거나 비슷하더라도 각 특징의 가중치가 달라질 수 있다.
+#   학습 데이터가 조금만 달라져도 가중치가 크게 변할 수 있기 때문에 가중치가 불안정해지고,
+#   각 특징이 예측에 얼마나 영향을 미쳤는지 해석하기 어려워진다.
+
+# 거리 기반 모델(KNN)에 미치는 영향
+# : 상관관계가 높은 특징들은 서로 비슷한 정보를 가지고 있기 때문에
+#   거리 계산에 해당 정보가 중복으로 반영될 수 있다.
+#   이로 인해 특정 정보의 영향력이 커지고, 가까운 이웃을 선택하는 과정에 영향을 줄 수 있다.
+
+
 
