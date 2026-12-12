@@ -20,7 +20,7 @@ from sklearn.preprocessing import StandardScaler
 sns.set_theme(
     style="whitegrid",
     palette="pastel",
-    font="Binggrae Taom",
+    font="Binggrae",
     rc={
         "axes.unicode_minus": False,
         "axes.titlesize": 20,
