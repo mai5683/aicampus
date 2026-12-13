@@ -125,6 +125,9 @@ corr = num_features.corr(method="pearson")
 print("<특징 간 상관계수 행렬>")
 print(corr.round(4))
 
+print("─" * 60)
+
+
 
 # -------------------------------------------------------------------
 # 공통 테마
