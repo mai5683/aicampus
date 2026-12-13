@@ -41,5 +41,12 @@ def extract_features(contour):
     }
 
 
+# -------------------------------------------------------------------
+# 원형도 파생 특징 함수
+# -------------------------------------------------------------------
+def add_circularity(data):
+    df = data.copy()    # df 복사본 생성
+    df["circularity"] = (4 * np.pi * df["area"] / (df["perimeter"] ** 2))
+    return df
 
 
