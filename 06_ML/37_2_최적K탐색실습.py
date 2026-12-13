@@ -9,6 +9,7 @@ from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import cross_val_score
+from shape_core import add_circularity
 
 
 # -------------------------------------------------------------------
@@ -38,15 +39,10 @@ print("─" * 60)
 
 
 # -------------------------------------------------------------------
-# 원형도 파생 특징 함수
+# 원형도 공통 함수 정상 작동 확인
 # -------------------------------------------------------------------
-def add_circularity(data):
-    df = data.copy()    # df 복사본 생성
-    df["circularity"] = (4 * np.pi * df["area"] / (df["perimeter"] ** 2))
-    return df
-
-X_test_circularity = add_circularity(X)
-print(X_test_circularity.head())    # 함수 정상 작동 확인
+X_circularity = add_circularity(X)
+print(X_circularity.head())
 print("─" * 60)
 
 
@@ -54,7 +50,7 @@ print("─" * 60)
 # 표준화 미적용 모델 교차검증 (K=5)
 # -------------------------------------------------------------------
 model = Pipeline([
-    ("circularity", FunctionTransformer(add_circularity)),
+    ("add", FunctionTransformer(add_circularity)),
     ("knn", KNeighborsClassifier(n_neighbors=5))
 ])
 
@@ -81,7 +77,7 @@ print("<표준화 적용 모델 교차검증 결과>")
 
 for k in k_values:
     model_scaled = Pipeline([
-        ("circularity", FunctionTransformer(add_circularity)),
+        ("add", FunctionTransformer(add_circularity)),
         ("scaler", StandardScaler()),
         ("knn", KNeighborsClassifier(n_neighbors=k))
     ])
@@ -105,7 +101,6 @@ best_std = std_scores[best_index]       # 해당 K의 표준편차
 print(f"최적 K값 : {best_k}")
 print(f"평균 정확도 : {best_mean * 100:.2f} %")
 print(f"표준편차 : {best_std * 100:.2f} %")
-print("─" * 60)
 
 
 # -------------------------------------------------------------------
