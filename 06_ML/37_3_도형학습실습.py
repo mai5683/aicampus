@@ -122,6 +122,8 @@ else:
     print(f"저장 경로 : {model_path}")
     exit()
 
+print("─" * 60)
+
 
 # -------------------------------------------------------------------
 # 혼동행렬 시각화
@@ -161,9 +163,9 @@ chart = sns.heatmap(
     linecolor="white"
 )
 
-plt.title("혼동행렬", fontsize=22)
-plt.xlabel("예측값", fontsize=14)
-plt.ylabel("실제값", fontsize=14)
+plt.title("혼동행렬")
+plt.xlabel("예측값")
+plt.ylabel("실제값")
 
 chart.set_xticklabels(labels, rotation=0)
 chart.set_yticklabels(labels, rotation=45)
