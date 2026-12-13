@@ -57,8 +57,9 @@ model = Pipeline([
 # 5겹 교차 검증
 scores = cross_val_score(model, X, y, cv=5)
 
+print("<표준화 미적용 모델 교차검증 결과>")
 print(scores)
-print(type(scores))
+# print(type(scores))     # 교차검증 결과의 자료형 확인
 
 # 평균 정확도 및 표준편차
 print(f"평균 = {np.mean(scores) * 100:.2f} %")
@@ -101,6 +102,8 @@ best_std = std_scores[best_index]       # 해당 K의 표준편차
 print(f"최적 K값 : {best_k}")
 print(f"평균 정확도 : {best_mean * 100:.2f} %")
 print(f"표준편차 : {best_std * 100:.2f} %")
+
+print("─" * 60)
 
 
 # -------------------------------------------------------------------
@@ -169,6 +172,7 @@ plt.show()
 # StandardScaler() 적용 전과 후의 KNN 교차검증 정확도 차이
 # : 적용 전 → 평균 정확도 36.88%
 # : 적용 후 → 95.62%
+#   표준화 적용 후 평균 정확도가 약 58.7%p 향상되었다.
 
 # 그 이유는?
 # : KNN은 데이터 사이의 거리를 계산하여 분류하는 모델인데,
