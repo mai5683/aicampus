@@ -9,10 +9,9 @@
 
 고객 유형이라는 정답 y는 제공하지 않습니다.
 """
-from itertools import groupby
+
 
 import pandas as pd
-import matplotlib.pyplot as plt
 import seaborn as sns
 
 from sklearn.cluster import KMeans
@@ -65,11 +64,70 @@ model.fit(X_scaled)
 result = df.copy()
 result["그룹"] = model.labels_
 
+print(result, "\n")
+
 # 5. 그룹별 방문횟수와 구매금액의 평균을 출력하세요.
-print(f"그룹별 방문횟수 : {groupby(model.labels_)}")
+print(result.groupby("그룹")[["방문횟수", "구매금액"]].mean(), "\n")
 
 # 6. 군집 중심을 원래 단위(방문횟수, 원)로 복원하여 출력하세요.
+centers = scaler.inverse_transform(
+    model.cluster_centers_
+)
+print(centers)
+
 # 7. 그룹별 색상이 다른 산점도와 군집 중심(빨간 X)을 그래프로 표시하세요.
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+sns.set_theme(
+    style="whitegrid",
+    palette="pastel",
+    font="Binggrae",
+    rc={
+        "axes.unicode_minus": False,
+        "axes.titlesize": 20,
+        "axes.titleweight": "bold",
+        "axes.titlepad": 15,
+        "axes.labelsize": 12,
+        "axes.labelweight": "bold",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.spines.left": False,
+        "axes.spines.bottom": False,
+        "axes.ymargin": 0.2,
+        "grid.linestyle": "--",
+        "grid.alpha": 0.3,
+        "figure.figsize": (7, 6),
+        "figure.autolayout": True,
+        "savefig.dpi": 150
+    }
+)
+
+chart = sns.scatterplot(
+    data=result,
+    x="방문횟수",
+    y="구매금액",
+    hue="그룹",   # 그룹별로 다른 색상
+    palette="Set2",
+    marker="o",
+    s=100,
+)
+
+# 중심좌표(centers)도 출력
+sns.scatterplot(
+    x=centers[:, 0],    # 앞쪽 좌표들
+    y=centers[:, 1],    # 뒤쪽 좌표들
+    color="red",
+    s=180,
+    marker="X",
+    label="군집 중심",
+    ax=chart
+)
+
+plt.title("카페 고객 이용 유형 군집화")
+plt.tight_layout()
+plt.show()
+
 
 # [생각할 문제] (코드 맨 아래 주석으로 작성)
 # 1. 표준화 없이 계산하면 어떤 특징의 숫자가 거리 계산을 지배하게 되나요?
