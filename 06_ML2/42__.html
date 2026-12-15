@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>42. 로지스틱 회귀 & 시그모이드 시뮬레이터</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --card: #121a2b;
+    --card-2: #172238;
+    --border: #26354d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --red: #fb7185;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Malgun Gothic", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #142038 0%, #0a0e17 70%);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 1320px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h1 { font-size: 1.42rem; font-weight: 800; }
+  .sub { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
+  .btn.gold { background: rgba(251, 191, 36, 0.16); border-color: var(--gold); color: var(--gold); }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 980px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  }
+
+  .card-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ctrl-group { margin-bottom: 14px; }
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+  }
+  .ctrl-top span:first-child { color: var(--muted); font-weight: 700; }
+  .val { font-family: Consolas, monospace; color: var(--cyan); font-weight: 800; }
+
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .hint { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+
+  .step-box {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+  }
+  .step-label { font-size: 0.76rem; color: var(--gold); font-weight: 800; }
+  .step-math {
+    font-family: Consolas, monospace;
+    font-size: 0.9rem;
+    margin-top: 3px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .verdict {
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 1rem;
+    margin-top: 6px;
+  }
+  .verdict.pass { background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.5); color: var(--green); }
+  .verdict.fail { background: rgba(251, 113, 133, 0.16); border: 1px solid rgba(251, 113, 133, 0.5); color: var(--red); }
+
+  .charts-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 780px) {
+    .charts-col { grid-template-columns: 1fr; }
+  }
+
+  .canvas-wrap {
+    background: #070b12;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .canvas-wrap canvas { width: 100%; height: auto; display: block; }
+
+  .loss-bar {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .stat .k { font-size: 0.74rem; color: var(--muted); }
+  .stat .v { font-family: Consolas, monospace; font-size: 0.96rem; font-weight: 800; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>42. 로지스틱 회귀 시뮬레이터 — 직선(wX+b) → 시그모이드</h1>
+      <p class="sub"><b>w(가중치)</b>와 <b>b(절편)</b>가 직선 <code>z</code>를 만든 뒤, 시그모이드를 통과해 어떻게 S자 확률 곡선이 되는지 확인해 보세요.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn gold" onclick="setOptimal()">로지스틱 최적값 (w=1.32, b=-6.26)</button>
+      <button id="linBtn" class="btn active" onclick="toggleLinear()">선형 회귀(직선) 비교: ON</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- Left Controls & Live Calculation -->
+    <div class="card">
+      <div class="card-title">
+        <span>파라미터 조절 & 실시간 계산</span>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-top">
+          <span>가중치 w (S자 가파른 정도)</span>
+          <span id="wVal" class="val">1.32</span>
+        </div>
+        <input id="wSlider" type="range" min="0.2" max="3.0" step="0.02" value="1.32" oninput="updateAll()" />
+        <div class="hint">w가 클수록 합격/불합격 경계가 칼같이 가파르게 꺾입니다.</div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-top">
+          <span>절편 b (S자 좌우 위치)</span>
+          <span id="bVal" class="val">-6.26</span>
+        </div>
+        <input id="bSlider" type="range" min="-14.0" max="1.0" step="0.05" value="-6.26" oninput="updateAll()" />
+        <div class="hint">b를 바꾸면 50% 합격 기준 시간(-b / w)이 좌우로 이동합니다.</div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-top">
+          <span>테스트 학생 공부 시간 (x)</span>
+          <span id="xVal" class="val">4.8 시간</span>
+        </div>
+        <input id="xSlider" type="range" min="0.0" max="9.0" step="0.1" value="4.8" oninput="updateAll()" />
+      </div>
+
+      <div class="step-box">
+        <div class="step-label">1단계. 직선 계산 (선형 회귀와 같은 식)</div>
+        <div id="step1Math" class="step-math">z = 1.32 × 4.8 + (-6.26) = +0.08</div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-label">2단계. 시그모이드 통과 → 0~1 확률 압축</div>
+        <div id="step2Math" class="step-math">1 / (1 + e^-0.08) = 51.9%</div>
+      </div>
+
+      <div id="verdictBox" class="verdict pass">최종 판정: 합격 (1)</div>
+
+      <div class="loss-bar">
+        <div class="stat">
+          <div class="k">50% 기준선 (-b / w)</div>
+          <div id="boundaryVal" class="v" style="color:var(--gold);">4.74 시간</div>
+        </div>
+        <div class="stat">
+          <div class="k">확률 오차 (Log Loss)</div>
+          <div id="lossVal" class="v" style="color:var(--cyan);">0.13</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Charts -->
+    <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>1단계 직선 z(왼쪽) → 2단계 시그모이드 확률(오른쪽)</span>
+      </div>
+
+      <div class="charts-col">
+        <div class="canvas-wrap">
+          <canvas id="zCanvas" width="440" height="350"></canvas>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="sigCanvas" width="440" height="350"></canvas>
+        </div>
+      </div>
+
+      <div style="font-size:0.83rem; color:#cbd5e1; background:var(--card-2); padding:10px 12px; border-radius:9px;">
+        <b style="color:var(--gold);">관찰 포인트:</b>
+        왼쪽 그래프의 직선 값 <code>z</code>는 <code>-6 ~ +6</code>까지 끝없이 뻗지만,
+        오른쪽 시그모이드를 통과하면 항상 <code>0% ~ 100%</code> 사이에 갇힙니다.
+        반면 회색 점선(<b>선형 회귀</b>)은 <code>0</code> 아래·<code>1</code> 위로 뚫고 나갑니다.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 42_로지스틱회귀.py 실제 데이터
+  const DATA = [
+    { x: 1.0, y: 0 }, { x: 2.0, y: 0 }, { x: 2.5, y: 0 }, { x: 3.5, y: 0 },
+    { x: 4.5, y: 0 }, { x: 5.0, y: 1 }, { x: 6.0, y: 1 }, { x: 6.5, y: 1 },
+    { x: 7.5, y: 1 }, { x: 8.0, y: 1 }
+  ];
+
+  // LinearRegression on DATA (precomputed OLS: w ≈ 0.1636, b ≈ -0.2607)
+  const LIN_W = 0.1636, LIN_B = -0.2607;
+  let showLinear = true;
+
+  function sigmoid(z) {
+    return 1 / (1 + Math.exp(-z));
+  }
+
+  function setOptimal() {
+    document.getElementById("wSlider").value = 1.32;
+    document.getElementById("bSlider").value = -6.26;
+    updateAll();
+  }
+
+  function toggleLinear() {
+    showLinear = !showLinear;
+    const btn = document.getElementById("linBtn");
+    btn.className = showLinear ? "btn active" : "btn";
+    btn.textContent = `선형 회귀(직선) 비교: ${showLinear ? "ON" : "OFF"}`;
+    updateAll();
+  }
+
+  function drawZChart(w, b, testX, testZ) {
+    const c = document.getElementById("zCanvas");
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = { l: 48, r: 20, t: 36, b: 38 };
+    const xMin = 0, xMax = 9, yMin = -8, yMax = 8;
+    const tx = x => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+    const ty = y => H - pad.b - ((y - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+    // Grid
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+    for (let y = -8; y <= 8; y += 4) {
+      ctx.beginPath(); ctx.moveTo(pad.l, ty(y)); ctx.lineTo(W - pad.r, ty(y)); ctx.stroke();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas"; ctx.textAlign = "right";
+      ctx.fillText(y.toString(), pad.l - 8, ty(y) + 4);
+    }
+    for (let x = 0; x <= 9; x += 2) {
+      ctx.beginPath(); ctx.moveTo(tx(x), pad.t); ctx.lineTo(tx(x), H - pad.b); ctx.stroke();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+      ctx.fillText(x + "h", tx(x), H - pad.b + 16);
+    }
+
+    // z = 0 line
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.55)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(0)); ctx.lineTo(W - pad.r, ty(0)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#fbbf24"; ctx.font = "bold 11px Malgun Gothic"; ctx.textAlign = "left";
+    ctx.fillText("z = 0 (확률 50% 기준)", pad.l + 6, ty(0) - 6);
+
+    // z = w*x + b line
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(tx(0), ty(w * 0 + b));
+    ctx.lineTo(tx(9), ty(w * 9 + b));
+    ctx.stroke();
+
+    // Test point
+    const clampedZ = Math.max(yMin, Math.min(yMax, testZ));
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.45)"; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(tx(testX), ty(yMin)); ctx.lineTo(tx(testX), ty(clampedZ)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(tx(testX), ty(clampedZ), 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fbbf24"; ctx.fill();
+    ctx.fillStyle = "#fde68a"; ctx.font = "bold 12px Consolas"; ctx.textAlign = "left";
+    ctx.fillText(`z=${testZ.toFixed(2)}`, Math.min(tx(testX) + 9, W - 75), ty(clampedZ) - 8);
+
+    ctx.fillStyle = "#f1f5f9"; ctx.font = "bold 13px Malgun Gothic"; ctx.textAlign = "center";
+    ctx.fillText("1단계: 직선 z = w·x + b", W / 2, 20);
+  }
+
+  function drawSigChart(w, b, testX, testP) {
+    const c = document.getElementById("sigCanvas");
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = { l: 48, r: 20, t: 36, b: 38 };
+    const xMin = 0, xMax = 9, yMin = -0.25, yMax = 1.25;
+    const tx = x => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+    const ty = y => H - pad.b - ((y - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+    // Grid
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+    [0, 0.5, 1.0].forEach(y => {
+      ctx.beginPath(); ctx.moveTo(pad.l, ty(y)); ctx.lineTo(W - pad.r, ty(y)); ctx.stroke();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas"; ctx.textAlign = "right";
+      ctx.fillText(y.toFixed(1), pad.l - 8, ty(y) + 4);
+    });
+    for (let x = 0; x <= 9; x += 2) {
+      ctx.beginPath(); ctx.moveTo(tx(x), pad.t); ctx.lineTo(tx(x), H - pad.b); ctx.stroke();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+      ctx.fillText(x + "h", tx(x), H - pad.b + 16);
+    }
+
+    // 0.5 threshold line
+    ctx.strokeStyle = "rgba(251, 113, 133, 0.7)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(0.5)); ctx.lineTo(W - pad.r, ty(0.5)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Linear Regression comparison line
+    if (showLinear) {
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.7)"; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx(0), ty(LIN_W * 0 + LIN_B));
+      ctx.lineTo(tx(9), ty(LIN_W * 9 + LIN_B));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Sigmoid curve
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const x = (i / 180) * 9;
+      const p = sigmoid(w * x + b);
+      if (i === 0) ctx.moveTo(tx(x), ty(p));
+      else ctx.lineTo(tx(x), ty(p));
+    }
+    ctx.stroke();
+
+    // Actual data points
+    DATA.forEach(d => {
+      ctx.beginPath(); ctx.arc(tx(d.x), ty(d.y), 5, 0, Math.PI * 2);
+      ctx.fillStyle = d.y === 1 ? "#34d399" : "#fb7185";
+      ctx.fill();
+      ctx.strokeStyle = "#0a0e17"; ctx.lineWidth = 1.2; ctx.stroke();
+    });
+
+    // Test point
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.45)"; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(tx(testX), ty(yMin)); ctx.lineTo(tx(testX), ty(testP)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(tx(testX), ty(testP), 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#fbbf24"; ctx.fill();
+    ctx.fillStyle = "#fde68a"; ctx.font = "bold 12px Consolas"; ctx.textAlign = "left";
+    ctx.fillText(`${(testP * 100).toFixed(1)}%`, Math.min(tx(testX) + 9, W - 65), ty(testP) - 8);
+
+    ctx.fillStyle = "#f1f5f9"; ctx.font = "bold 13px Malgun Gothic"; ctx.textAlign = "center";
+    ctx.fillText("2단계: 시그모이드 확률 (0 ~ 1)", W / 2, 20);
+  }
+
+  function updateAll() {
+    const w = parseFloat(document.getElementById("wSlider").value);
+    const b = parseFloat(document.getElementById("bSlider").value);
+    const x = parseFloat(document.getElementById("xSlider").value);
+
+    document.getElementById("wVal").textContent = w.toFixed(2);
+    document.getElementById("bVal").textContent = b.toFixed(2);
+    document.getElementById("xVal").textContent = `${x.toFixed(1)} 시간`;
+
+    const z = w * x + b;
+    const p = sigmoid(z);
+    const boundary = -b / w;
+
+    // Log Loss
+    let lossSum = 0;
+    DATA.forEach(d => {
+      const pi = Math.min(1 - 1e-7, Math.max(1e-7, sigmoid(w * d.x + b)));
+      lossSum += -(d.y * Math.log(pi) + (1 - d.y) * Math.log(1 - pi));
+    });
+    const logLoss = lossSum / DATA.length;
+
+    document.getElementById("step1Math").textContent =
+      `z = ${w.toFixed(2)} × ${x.toFixed(1)} + (${b.toFixed(2)}) = ${z >= 0 ? "+" : ""}${z.toFixed(2)}`;
+    document.getElementById("step2Math").textContent =
+      `1 / (1 + e^(${(-z).toFixed(2)})) = ${(p * 100).toFixed(1)}%`;
+
+    const vbox = document.getElementById("verdictBox");
+    if (p >= 0.5) {
+      vbox.className = "verdict pass";
+      vbox.textContent = `최종 판정: 합격 (1) — ${(p * 100).toFixed(1)}% ≥ 50%`;
+    } else {
+      vbox.className = "verdict fail";
+      vbox.textContent = `최종 판정: 불합격 (0) — ${(p * 100).toFixed(1)}% < 50%`;
+    }
+
+    document.getElementById("boundaryVal").textContent = `${boundary.toFixed(2)} 시간`;
+    document.getElementById("lossVal").textContent = logLoss.toFixed(3);
+
+    drawZChart(w, b, x, z);
+    drawSigChart(w, b, x, p);
+  }
+
+  updateAll();
+</script>
+</body>
+</html>
