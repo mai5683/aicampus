@@ -1,0 +1,85 @@
+"""
+# 머신러닝 실습 : 쇼핑몰 고객의 최적 군집 수(K) 찾기
+파일명 : `41_최적군집수실습.py`
+
+쇼핑몰 고객 30명의 '월방문횟수'와 '월평균구매액' 데이터를 이용해 가장 적절한 그룹 개수(K)를 엘보우 기법으로 찾고 최종 군집화를 수행하세요.
+
+## [데이터]
+- 월방문횟수 : 한 달 평균 쇼핑몰 접속 횟수 (회)
+- 월평균구매액 : 한 달 평균 결제 금액 (만 원)
+
+## [요구사항]
+1. `num_cols = ["월방문횟수", "월평균구매액"]`으로 수치형 열을 지정하고 `X = df[num_cols]`를 준비하세요.
+2. K를 1부터 7까지(range(1, 8)) 바꿔 가며 `ColumnTransformer` + `StandardScaler` + `KMeans` 파이프라인을 학습하고,
+   각 K의 이너셔(`pipe.named_steps["kmeans"].inertia_`)를 리스트에 저장해 출력하세요.
+3. K에 따른 이너셔 꺾은선 그래프(엘보우 그래프)를 Seaborn으로 그려 그래프가 급격히 꺾이는 최적의 K를 확인하세요.
+4. 확인한 최적의 K로 파이프라인을 다시 학습하고, 그룹별 평균과 최종 군집 산점도(중심점 포함)를 출력·표시하세요.
+5. 학습된 파이프라인의 `predict()`로 아래 신규 고객 3명이 어느 그룹에 속하는지 예측해 보세요.
+   - `new_customers`: (방문 2회, 구매 3만 원), (방문 10회, 구매 18만 원), (방문 25회, 구매 60만 원)
+
+[생각할 문제] (코드 맨 아래 주석으로 작성)
+1. 이너셔 그래프에서 팔꿈치처럼 꺾이는 지점(최적의 K)은 몇 인가요?
+2. `K=7`로 나누면 이너셔 값은 훨씬 작아지는데, 왜 `K=7`을 선택하지 않을까요?
+3. 나뉜 그룹별 평균을 보고, 각 그룹에 어떤 마케팅 이름(예: VIP 고객 등)을 붙일 수 있을까요?
+"""
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.cluster import KMeans
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+# Seaborn 테마와 Windows 한글 폰트(맑은 고딕) 설정
+sns.set_theme(
+    style="whitegrid",
+    font="Malgun Gothic",
+    rc={"axes.unicode_minus": False},
+)
+
+df = pd.DataFrame({
+    "월방문횟수": [
+        1, 2, 1, 3, 2, 1, 2, 3, 2, 1,
+        8, 9, 10, 8, 11, 9, 10, 12, 9, 11,
+        22, 25, 24, 21, 26, 23, 25, 27, 24, 22
+    ],
+    "월평균구매액": [
+        2, 3, 1, 4, 2, 3, 2, 3, 4, 2,
+        15, 18, 16, 14, 20, 17, 19, 21, 16, 18,
+        55, 62, 58, 52, 65, 60, 63, 68, 59, 54
+    ]
+})
+
+
+# 특징 분리
+num_cols = ["월방문횟수", "월평균구매액"]
+X = df[num_cols]
+
+# k=3 이라고 가정하고 Inertia 출력
+k=3
+pipe = Pipeline([
+    ("prep", ColumnTransformer(
+        ("num", Pipeline([
+            ("scaler", StandardScaler()),
+            # ("imputer", KNNImputer(n_neighbors=5))
+        ]), num_cols)
+    )),
+    ("model", KMeans(n_clusters=k, n_init=10, random_state=42))
+])
+pipe.fit(X)
+# inertia = pipe.named_steps["model"].inertia_
+intertia = pipe["model"].inertia_   # 혹은 pipe[-1]도 가능
+print(f"k = {k}, inertia = {intertia:.2f}")
+
+
+
+
+
+
+
+
+
+
+
