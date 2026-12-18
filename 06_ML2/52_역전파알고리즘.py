@@ -13,9 +13,11 @@ duration = 8    # 8분 걸렸어요. (y)
 weight = 1.0    # 가중치 초기값 (랜덤)
 bias = 0.0      # 편향 초기값 (랜덤)
 
-# 순전파
+# [1] 순전파
 # 가중치와 편향으로 예측,  y' = X * weight + bias
 prediction = stops * weight + bias
+
+# [2] 손실 계산
 error = prediction - duration   # 예측 - 실제
 loss = error ** 2
 
@@ -26,11 +28,13 @@ print(f"예측 = {prediction}분, 오차 = {error}, 손실 = {loss}")
 print(f"weight를 1 늘리면 {prediction}분 → {stops * (weight+1) + bias}분")
 print(f"bias를 1 늘리면 {prediction}분 → {stops * weight + (bias+1)}분")
 
+# [3] 역전파
 # 역전파를 위한 예상시간의 변화율(기울기)을 구한다.
 # = 시간이 0.01 늘어나면 손실이 얼마나 늘어나는지를 계산
 gradient = 2 * error    # 정확한 계산은 아니지만 0.0001 정도 차이로 맞기 때문에 사용
 print(f"역전파를 위해 계산한 변화량 = {gradient}")
 
+# [4] 경사하강
 # 가중치와 편향을 갱신시킨다.
 gradient_weight = gradient * stops  # 정류장 수만큼 변화량이 증가한다.
 gradient_bias = gradient * 1        # 편향은 변화량이 일정하다.
