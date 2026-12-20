@@ -89,4 +89,51 @@ print("<분류 리포트>")
 print(report)
 
 
+cm = confusion_matrix(y_test, predictions)
+# print(cm)
+
+chart = sns.heatmap(
+    cm,
+    cmap="Blues",
+    annot=True,
+    fmt="d",
+    square=True,
+    cbar=False, xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES,
+)
+
+chart.set_title("혼동행렬")
+chart.set_xlabel("예측")
+chart.set_ylabel("실제")
+
+plt.tight_layout()
+plt.show()
+
+
+# --------------------------------------------------------
+# 추가질문
+# --------------------------------------------------------
+# 추가질문 1
+#
+
+# 추가질문 2
+# 셔츠 → 스웨터 : 실제로는 셔츠이지만 스웨터로 잘못 예측한 게 37개
+
+# 추가질문3
+
+wrong_idx = np.where(y_test != predictions)[0][:8]
+
+probs = model.predict_proba(X_test)
+# print(probs.shape)
+
+for idx in wrong_idx:
+    # real_num = y_test[idx]
+    # real_name = CLASS_NAMES[real_num]
+    real_name = CLASS_NAMES[y_test[idx]]
+    # pred_num = predictions[idx]
+    # pred_name = CLASS_NAMES[pred_num]
+    pred_name = CLASS_NAMES[predictions[idx]]
+    prob = np.max(probs[idx]) * 100
+
+    print(real_name, pred_name, prob)
+
 
