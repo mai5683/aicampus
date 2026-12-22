@@ -13,6 +13,8 @@ import logging
 import os
 from pathlib import Path
 
+from matplotlib.ticker import ScalarFormatter
+
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 logging.getLogger("tensorflow").setLevel(logging.ERROR)
@@ -155,7 +157,7 @@ chart.set_title("설비 분류 정확도 변화")
 chart.set_xlabel("반복 횟수 (Epoch)")
 chart.set_ylabel("정확도 (Accuracy)")
 
-# 초반의 차이를 강조해서 보여주고 싶다면 차트를 변형시켜야 한다 (로그 변환)
+# 초반의 차이를 강조해서 보여주고 싶다면 차트를 변형시켜야 한다. (로그 변환)
 chart.set_xscale("log")
 chart.set_xticks([1, 10, 100, 400])
 chart.xaxis.set_major_formatter(ScalarFormatter())
@@ -167,3 +169,4 @@ plt.savefig(plot_path)
 # 차트 표시
 plt.tight_layout()
 plt.show()
+
