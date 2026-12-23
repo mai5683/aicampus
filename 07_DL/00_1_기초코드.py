@@ -10,6 +10,5 @@ os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 logging.getLogger("tensorflow").setLevel(logging.ERROR)
 
-
 # 앞으로 사용할 텐서플로우 import 코드
 import tensorflow as tf
