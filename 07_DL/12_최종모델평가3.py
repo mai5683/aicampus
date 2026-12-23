@@ -177,7 +177,7 @@ if len(dense_wrong_indices) > 0:
     for idx in dense_wrong_indices:
             chart = sns.heatmap(
                 X_test_raw[idx],
-                cmap="Grays", vmin=0, vmax=15,
+                cmap="Grays", vmin=0, vmax=16,
                 cbar=False, xticklabels=False, yticklabels=False,
                 square=True, ax=axes[row][col]
             )
@@ -198,7 +198,7 @@ if len(cnn_wrong_indices) > 0:
     for idx in cnn_wrong_indices:
             chart = sns.heatmap(
                 X_test_raw[idx],
-                cmap="Grays", vmin=0, vmax=15,
+                cmap="Grays", vmin=0, vmax=16,
                 cbar=False, xticklabels=False, yticklabels=False,
                 square=True, ax=axes[row][col]
             )
