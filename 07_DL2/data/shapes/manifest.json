@@ -1,0 +1,21 @@
+{
+  "classes": [
+    "circle",
+    "rectangle",
+    "triangle"
+  ],
+  "size": [
+    64,
+    64
+  ],
+  "count_per_class": {
+    "train": 80,
+    "val": 20,
+    "test": 20
+  },
+  "seeds": {
+    "train": 42,
+    "val": 142,
+    "test": 242
+  }
+}
