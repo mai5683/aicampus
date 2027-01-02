@@ -1,0 +1,17 @@
+{
+  "classes": [
+    "normal",
+    "scratch",
+    "stain"
+  ],
+  "image_size": [
+    64,
+    64
+  ],
+  "color_mode": "rgb",
+  "counts": {
+    "train": 60,
+    "val": 20,
+    "test": 20
+  }
+}
