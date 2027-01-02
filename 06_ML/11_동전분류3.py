@@ -21,18 +21,18 @@ from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, classifica
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier, export_text
 
-
 # CSV 불러오기
 try:
     data_folder = Path(__file__).resolve().parent / "data"
-    df = pd.read_csv(data_folder / "coins.csv", encoding="utf-8")
+    df = pd.read_csv(data_folder / "coins.csv", encoding="utf-8-sig")
 except Exception as e:
-    print("파일이 없습니다")
+    print("파일이 올바르지 않습니다")
     exit(1)
 
 # 학습을 위한 데이터 준비
 feature_names = [
-    "width", "height", "area", "perimeter", "brightness", "brightness_std"
+    "width", "height", "area",
+    "perimeter", "brightness", "brightness_std"
 ]
 X = df[feature_names]
 y = df["price"]
@@ -40,56 +40,54 @@ y = df["price"]
 # print(X)
 # print(y)
 
-# 데이터셋 분리 (학습/테스트)
+# 데이터셋 분리(학습/테스트)
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2,
     random_state=42,
     stratify=y
 )
-print("X 분리 결과", len(X_train), len(X_test))
+print("분리 결과", len(X_train), len(X_test))
 
 # 모델 생성 및 학습
 # model = DecisionTreeClassifier(random_state=42, max_depth=3)
 model = DecisionTreeClassifier()
 model.fit(X_train, y_train)
 
-# ------------------------------------------------------
+#---------------------------------------------------------
 # 모델 분석
-# ------------------------------------------------------
+#---------------------------------------------------------
 print("<모델 성능 평가>")
 print(f"학습 정확도 : {model.score(X_train, y_train) * 100:.2f} %")
 print(f"테스트 정확도 : {model.score(X_test, y_test) * 100:.2f} %")
 
 print("<모델 종합 분석>")
 print(export_text(model, feature_names=feature_names))
-print("최대 깊이", {model.get_depth()})
-print("최대 잎사귀 수", {model.get_n_leaves()})
+print("최대 깊이", model.get_depth())
+print("최대 잎사귀 수", model.get_n_leaves())
 print("전체 노드 개수", model.tree_.node_count)
 
-# 테스트 데이터로 에측 수행
+# 테스트 데이터로 예측 수행
 predictions_test = model.predict(X_test)
 
-# ------------------------------------------------------
+#---------------------------------------------------------
 # 혼동행렬 : 정답지 필요
-# ------------------------------------------------------
+#---------------------------------------------------------
 labels = [10, 50, 100, 500]
 print("<혼동 행렬 정보>")
 cm = confusion_matrix(y_test, predictions_test, labels=labels)
 df_cm = pd.DataFrame(cm, index=labels, columns=labels)
 print(df_cm, "\n")
 
-# ------------------------------------------------------
+#---------------------------------------------------------
 # 혼동행렬의 시각화 (Matplotlib, Seaborn, sklearn)
-# ------------------------------------------------------
+#---------------------------------------------------------
 import matplotlib.pyplot as plt
 import seaborn as sns
-
-
 # 공통 디자인 설정
 sns.set_theme(
     style="whitegrid",
     palette="pastel",
-    font="Binggrae",
+    font="Binggrae Taom",
     rc={
         "axes.unicode_minus": False,
         "axes.titlesize": 20,
@@ -103,7 +101,7 @@ sns.set_theme(
         "axes.ymargin": 0.2,
         "grid.linestyle": "--",
         "grid.alpha": 0.3,
-        "figure.figsize": (10, 6),
+        "figure.figsize": (7, 6),
         "figure.autolayout": True,
         "savefig.dpi": 150
     }
@@ -113,17 +111,17 @@ sns.set_theme(
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
 # (1) Seaborn 사용
-# 히트맵(Heatmap)을 이용해서 혼돈행렬을 시각화
+# 히트맵(Heatmap)을 이용해서 혼동행렬을 시각화
 chart = sns.heatmap(
-    cm,             # 히트맵을 표시할 데이터
-    annot=True,          # 수치 표시
-    fmt="d",             # 수치 형식 지정
-    cmap="Blues",        # 색상 세트 지정
-    xticklabels=labels,  # X축 라벨
-    yticklabels=labels,  # Y축 라벨
-    linewidths=1,        # 경계선 두께
-    linecolor="gray",    # 경계선 색상
-    square=True,         # 정사각형으로 영역 표시
+    cm, #히트맵을 표시할 데이터
+    annot=True, #수치 표시
+    fmt="d", #수치 형식 지정
+    cmap="Blues", #색상 세트
+    xticklabels=labels, #X축 라벨
+    yticklabels=labels, #Y축 라벨
+    linewidths=1, # 경계선 두께
+    linecolor="white", # 경계선 색상
+    square=True, #정사각형으로 영역 표시
     # 서브플롯으로 배치하기 위해 자리를 지정
     ax=axes[0]
 )
@@ -138,15 +136,15 @@ chart.tick_params(axis="both", labelrotation=0)
 chart.set_axisbelow(False)
 chart.grid(True)
 
-# (2) Scikit-learn에서 제공하는 혼동행렬 표시 가능
+# (2) Scikit-learn에서 제공하는 혼동행렬 표시 기능
 chart = ConfusionMatrixDisplay(
     confusion_matrix=cm,
-    display_labels=labels,
+    display_labels=labels
 )
 chart.plot(
-    cmap="Greens",      # 컬러 세트
-    values_format="d",  # 값 표시 형식
-    colorbar=True,      # 컬러바 표시
+    cmap="Greens", #컬러세트
+    values_format="d", #값 표시형식
+    colorbar=True, #컬러바 표시
     # 서브플롯 상에서 차트가 표시될 위치를 지정
     ax=axes[1]
 )
@@ -162,12 +160,12 @@ fig.suptitle("동전 분류모델 성능 분석(Seaborn & Scikit-Learn)", fontsi
 plt.tight_layout()
 plt.show()
 
-# ------------------------------------------------------
-# 기타 분석 (특징 중요도, 각종 지표들)
-# ------------------------------------------------------
+#---------------------------------------------------------
+# 기타 분석 (특징 중요도)
+#---------------------------------------------------------
 df_importance = pd.DataFrame({
     "특징" : feature_names,
-    "중요도" : model.feature_importances_,
+    "중요도" : model.feature_importances_
 })
 # condition = df_importance["중요도"] > 0
 # df_importance = df_importance[condition].sort_values(
@@ -183,7 +181,7 @@ print(df_importance, "\n")
 
 # bar차트 구현
 chart = sns.barplot(
-    data=df_importance,     # 데이터
+    data=df_importance, # 데이터
     x="중요도",
     y="특징",
     hue="중요도",
@@ -193,7 +191,7 @@ chart = sns.barplot(
 chart.set_title("동전 특징별 중요도", fontsize=25)
 chart.set_xlabel("중요도", fontsize=20)
 chart.set_ylabel("특징", fontsize=20)
-chart.set_xlim(0, 1)    # (중요) x차트 범위 설정 (비율일 떄)
+chart.set_xlim(0, 1) #(중요) x차트 범위 설정 (비율일 때)
 
 for container in chart.containers:
     chart.bar_label(container, fmt="{:,}", padding=5)
@@ -201,24 +199,25 @@ for container in chart.containers:
 plt.tight_layout()
 plt.show()
 
-# ------------------------------------------------------
+#---------------------------------------------------------
 # 기타 분석 (각종 점수 지표)
-# ------------------------------------------------------
+#---------------------------------------------------------
 print("<분류 분석 리포트>")
 print(
     classification_report(
         y_test, predictions_test,
-        labels=[10, 50, 100, 500],
-        target_names=["10원", "50원", "100원", "500원"],
-        digits=4,           # 소수점 자리제어
-        zero_division=0     # 분모가 0인 경우
-))
+        labels=[10,50,100,500],
+        target_names=["10원","50원","100원","500원"],
+        digits=4, #소수점 자리제어
+        zero_division=0 #분모가 0인경우
+    )
+)
 
 # 각종 점수들을 개별적으로 출력
 print(f"정확도 = {accuracy_score(y_test, predictions_test)}")
-print(f"정밀도 = {precision_score(y_test, predictions_test, average='macro')}")
-print(f"재현율 = {recall_score(y_test, predictions_test, average='macro')}")
-print(f"F1점수 = {f1_score(y_test, predictions_test, average='macro')}")
+print(f"정밀도 = {precision_score(y_test, predictions_test, average="macro")}")
+print(f"재현율 = {recall_score(y_test, predictions_test, average="macro")}")
+print(f"F1점수 = {f1_score(y_test, predictions_test, average="macro")}")
 
 print()
 # 각종 점수들을 개별적으로 출력 (average=None이면 결과가 numpy 배열로 나옴)
@@ -228,38 +227,37 @@ f1_list = f1_score(y_test, predictions_test, average=None)
 for i in range(len(labels)):
     print(
         f"{labels[i]}원 → "
-        f"정밀도({precision_list[i]:.2f}%), )"
-        f"재현율({recall_list[i]:.2f}, )"
+        f"정밀도({precision_list[i]:.2f}), "
+        f"재현율({recall_list[i]:.2f}), "
         f"F1점수({f1_list[i]:.2f})"
-)
+    )
 
-# ------------------------------------------------------
+#---------------------------------------------------------
 # 예측을 위한 데이터를 불러와서 예측 수행
-# ------------------------------------------------------
+#---------------------------------------------------------
 try:
     df_pred = pd.read_csv(
         data_folder / "coins_measurements.csv",
-        encoding="utf-8"
+        encoding="utf-8-sig"
     )
 except Exception as e:
-    print("예측에 사용할 csv가 없습니다.")
+    print("예측에 사용할 csv가 없습니다")
     exit(1)
 
-new_X = df_pred[feature_names]       # 새로운 X를 준비
-predictions = model.predict(new_X)   # 에측 수행
-df_pred["price"] = predictions       # DataFrame에 추가
+new_X = df_pred[feature_names] # 새로운 X를 준비
+predictions = model.predict(new_X) # 예측 수행
+df_pred["price"] = predictions # DataFrame에 추가
 
 # print(df_pred, "\n")
 # DF를 이용한 분석 등을 수행
 
 # 최종 결과를 별도의 파일로 저장
 df_pred.to_csv(
-    data_folder / "coins_measurements.csv",
+    data_folder / "coins_predictions.csv",
     index=False,
     encoding="utf-8-sig"
 )
 print("분석 및 저장 완료")
-
 
 
 

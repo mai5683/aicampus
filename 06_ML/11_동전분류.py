@@ -14,20 +14,21 @@
 
 from pathlib import Path
 import pandas as pd
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
 
 # CSV 불러오기
 try:
     data_folder = Path(__file__).resolve().parent / "data"
-    df = pd.read_csv(data_folder / "coins.csv", encoding="utf-8")
+    df = pd.read_csv(data_folder / "coins.csv", encoding="utf-8-sig")
 except Exception as e:
-    print("파일이 없습니다")
+    print("파일이 올바르지 않습니다")
     exit(1)
 
 # 학습을 위한 데이터 준비
 feature_names = [
-    "width", "height", "area", "perimeter", "brightness", "brightness_std"
+    "width", "height", "area",
+    "perimeter", "brightness", "brightness_std"
 ]
 X = df[feature_names]
 y = df["price"]
@@ -35,14 +36,13 @@ y = df["price"]
 # print(X)
 # print(y)
 
-# 데이터셋 분리 (학습/테스트)
+# 데이터셋 분리(학습/테스트)
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2,
     random_state=42,
     stratify=y
 )
-
-print("X 분리 결과", len(X_train), len(X_test))
+print("분리 결과", len(X_train), len(X_test))
 
 # 모델 생성 및 학습
 model = DecisionTreeClassifier(random_state=42, max_depth=3)
@@ -56,23 +56,23 @@ print(f"테스트 정확도 : {model.score(X_test, y_test) * 100:.2f} %")
 # 예측을 위한 데이터를 불러와서 예측 수행
 try:
     df_pred = pd.read_csv(
-    data_folder / "coins_measurements.csv",
-    encoding="utf-8"
-)
+        data_folder / "coins_measurements.csv",
+        encoding="utf-8-sig"
+    )
 except Exception as e:
-    print("예측에 사용할 csv가 없습니다.")
+    print("예측에 사용할 csv가 없습니다")
     exit(1)
 
-new_X = df_pred[feature_names]       # 새로운 X를 준비
-predictions = model.predict(new_X)   # 에측 수행
-df_pred["price"] = predictions       # DataFrame에 추가
+new_X = df_pred[feature_names] # 새로운 X를 준비
+predictions = model.predict(new_X) # 예측 수행
+df_pred["price"] = predictions # DataFrame에 추가
 
 # print(df_pred, "\n")
 # DF를 이용한 분석 등을 수행
 
 # 최종 결과를 별도의 파일로 저장
 df_pred.to_csv(
-    data_folder / "coins_measurements.csv",
+    data_folder / "coins_predictions.csv",
     index=False,
     encoding="utf-8-sig"
 )

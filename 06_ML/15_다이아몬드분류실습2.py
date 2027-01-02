@@ -1,6 +1,8 @@
 """
 # ML 실습 : 다이아몬드 세공 등급 분류하기
 
+### 파일명 : `15_다이아몬드분류실습.py`
+
 Seaborn에서 제공하는 다이아몬드 데이터셋(diamonds)의 크기·비율·가격 특징을 이용해
 다이아몬드의 세공 등급(cut : Fair / Good / Very Good / Premium / Ideal)을 분류하세요.
 
@@ -30,6 +32,11 @@ Seaborn에서 제공하는 다이아몬드 데이터셋(diamonds)의 크기·비
 8. 랜덤 포레스트의 혼동행렬(confusion_matrix, labels=cut_order)과
    classification_report()를 출력하세요.
 9. 각 특징의 중요도(feature_importances_)를 내림차순으로 출력하세요.
+
+### [추가 문제]
+1. n_estimators를 10, 50, 100, 200으로 바꾸며 테스트 정확도 변화를 비교하세요.
+2. 특징 중요도가 가장 높은 항목 TOP 3를 출력하고, 왜 그 특징들이 세공 등급에 중요한지 생각해 보세요.
+3. Seaborn(heatmap, barplot, lineplot)으로 혼동행렬·특성 중요도·나무 개수별 정확도 변화를 시각화해 보세요.
 """
 
 import matplotlib.pyplot as plt
@@ -44,7 +51,7 @@ from sklearn.tree import DecisionTreeClassifier
 sns.set_theme(
     style="whitegrid",
     palette="pastel",
-    font="Binggrae",
+    font="Binggrae Taom",
     rc={
         "axes.unicode_minus": False,
         "axes.titlesize": 20,
@@ -58,7 +65,7 @@ sns.set_theme(
         "axes.ymargin": 0.2,
         "grid.linestyle": "--",
         "grid.alpha": 0.3,
-        "figure.figsize": (7, 6),
+        "figure.figsize": (8, 5),
         "figure.autolayout": True,
         "savefig.dpi": 150
     }
@@ -74,45 +81,42 @@ cut_order = ["Fair", "Good", "Very Good", "Premium", "Ideal"]
 # dataset = sns.load_dataset("diamonds")
 dataset = sns.load_dataset("diamonds").sample(n=5000, random_state=42)
 # print(dataset)
-# print(type(dataset))      # type과 len은 수시로 확인해주자.
+# print(type(dataset))
 # print(len(dataset))
 
 # 특징(feature) 정답(class) 분리
-X = dataset[feature_cols]   # DataFrame
-y = dataset["cut"]          # Series
+X = dataset[feature_cols] # DataFrame
+y = dataset["cut"] # Series
 
 # 데이터셋 분리
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
-print(f"학습데이터 = {len(X_train)}개, 테스트데이터 = {len(X_test)}개")
 
-
-
-# ### [추가 문제]
+# 추가 문제
 # 1. n_estimators를 10, 50, 100, 200으로 바꾸며 테스트 정확도 변화를 비교하세요.
 
 counts = [10, 50, 100, 200, 300, 400, 500]
 train_acc_list = []
 test_acc_list = []
-
 for count in counts:
-    forest = RandomForestClassifier(n_estimators=100, random_state=42)
+    forest = RandomForestClassifier(n_estimators=count, random_state=42)
     forest.fit(X_train, y_train)
-    forest_train_acc = forest.score(X_train, y_train)
-    forest_test_acc = forest.score(X_test, y_test)
+    forest_train_acc = forest.score(X_train, y_train) * 100
+    forest_test_acc = forest.score(X_test, y_test) * 100
     train_acc_list.append(forest_train_acc)
     test_acc_list.append(forest_test_acc)
-    print(f"N = {count}일 떄 : "
-          f"학습정확도({forest_train_acc:.2f}%) , "
-          f"테스트정확도({forest_test_acc:.2f}%)"
+    print(
+        f"N = {count}일 때 : "
+        f"학습정확도({forest_train_acc:.2f}%) , "
+        f"테스트정확도({forest_test_acc:.2f}%)"
     )
 
 # 조사한 값들을 데이터프레임으로 변경
 df_acc = pd.DataFrame({
-    "count" : counts,
-    "train_acc" : train_acc_list,
-    "test_acc" : test_acc_list
+    "count":counts,
+    "train_acc":train_acc_list,
+    "test_acc":test_acc_list
 })
 
 # 꺾은선 그래프 그리기 (학습정확도, 테스트정확도 각각)
@@ -123,7 +127,6 @@ chart = sns.lineplot(
     marker="o",
     label="학습 정확도(%)"
 )
-
 sns.lineplot(
     data=df_acc,
     x="count",
@@ -142,11 +145,8 @@ chart.set_ylim(0, 105)
 plt.tight_layout()
 plt.show()
 
-
 # 2. 특징 중요도가 가장 높은 항목 TOP 3를 출력하고, 왜 그 특징들이 세공 등급에 중요한지 생각해 보세요.
 # 3. Seaborn(heatmap, barplot, lineplot)으로 혼동행렬·특성 중요도·나무 개수별 정확도 변화를 시각화해 보세요.
-
-
 
 
 
