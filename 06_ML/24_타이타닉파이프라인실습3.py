@@ -58,7 +58,7 @@ from sklearn.utils.estimator_checks import check_classifiers_multilabel_output_f
 sns.set_theme(
     style="whitegrid",
     palette="pastel",
-    font="Binggrae Taom",
+    font="Binggrae",
     rc={
         "axes.unicode_minus": False,
         "axes.titlesize": 20,

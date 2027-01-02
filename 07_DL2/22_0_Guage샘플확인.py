@@ -20,7 +20,7 @@ print(f"y     : {y.shape}, 압력 {y.min():.1f}~{y.max():.1f}")
 print(f"new_X : {new_X.shape}")
 
 # 공통 스타일
-sns.set_theme(style="white", font="Binggrae Taom")
+sns.set_theme(style="white", font="Binggrae")
 plt.rcParams["axes.unicode_minus"] = False
 
 # 2. 압력 오름차순으로 균등하게 10장 뽑아서 보기 (바늘 회전 흐름 확인)
